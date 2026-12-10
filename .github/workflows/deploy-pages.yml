@@ -15,6 +15,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 # 同一时间只跑一个部署，但不打断进行中的那个
 concurrency:
@@ -35,6 +36,22 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
+
+      # 上传刚结束时，制品列表经常还是空的，deploy-pages 会报找不到 github-pages。
+      - name: Wait for Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 12); do
+            count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" --jq '[.artifacts[] | select(.name=="github-pages" and .expired==false)] | length')
+            echo "attempt ${i}: github-pages artifacts=${count}"
+            if [ "${count}" -ge 1 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "github-pages artifact did not become visible" >&2
+          exit 1
 
       - id: deployment
         uses: actions/deploy-pages@v4
