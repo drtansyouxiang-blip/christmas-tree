@@ -76,4 +76,42 @@ function drawTitle(ctx, width, height) {
     ctx.fillStyle = gradient;
     ctx.fillText(TITLE, width / 2, (60 + 52) * scale);
 
+    // 定制版：标题下面再写页面上的那行祝福，颜色用金色
+    const blessingEl = document.querySelector('.blessing');
+    const blessing = blessingEl ? blessingEl.textContent.trim() : '';
+    if (blessing) {
+        const blessingSize = Math.round(26 * scale);
+        ctx.font = `400 ${blessingSize}px "Noto Serif CJK SC", "Songti SC", serif`;
+        ctx.letterSpacing = `${Math.round(4 * scale)}px`;
+        ctx.fillStyle = '#eebb66';
+        ctx.shadowColor = 'rgba(252, 238, 167, 0.45)';
+        ctx.shadowBlur = 24 * scale;
+        ctx.fillText(blessing, width / 2, (60 + 52) * scale + blessingSize + 16 * scale);
+    }
+}
+
+/**
+ * 同步渲出当前画面的 PNG，方便在同一次点击里调用 navigator.share。
+ * toBlob 是异步的，会丢掉用户手势，所以这里用 toDataURL + atob。
+ * @returns {Blob}
+ */
+export function renderPosterBlob() {
+    const gl = renderer.domElement;
+
+    composer.render();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = gl.width;
+    canvas.height = gl.height;
+    const ctx = canvas.getContext('2d');
+
+    ctx.drawImage(gl, 0, 0);
+    drawTitle(ctx, canvas.width, canvas.height);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: 'image/png' });
 }

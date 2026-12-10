@@ -5,11 +5,13 @@ import { STATE } from './config.js';
 import { isDemoMode } from './demo.js';
 import { handleImageUpload } from './photos.js';
 import { saveImage } from './capture.js';
+import { initShare } from './share.js';
 
 
 let statusEl = null;
 let debugEl = null;
 let onboardingEl = null;
+let showUiBtn = null;
 
 export function initUI() {
     statusEl = document.getElementById('status-info');
@@ -19,8 +21,14 @@ export function initUI() {
     document.getElementById('file-input').addEventListener('change', handleImageUpload);
     document.getElementById('folder-input').addEventListener('change', handleImageUpload);
     document.getElementById('save-btn').addEventListener('click', onSave);
+    initShare();
+    document.getElementById('hide-ui-btn').addEventListener('click', () => setUiHidden(true));
+    showUiBtn = document.getElementById('show-ui-btn');
+    showUiBtn.addEventListener('click', () => setUiHidden(false));
     document.getElementById('help-btn').addEventListener('click', () => toggleOnboarding(true));
     document.getElementById('onboarding-close').addEventListener('click', () => toggleOnboarding(false));
+    // 演示模式会先加上 ui-hidden-all，这里把「显示界面」对齐到当前状态
+    setUiHidden(document.body.classList.contains('ui-hidden-all'));
 
     window.addEventListener('keydown', onKeyDown);
 
@@ -34,6 +42,17 @@ function toggleOnboarding(show) {
     if (!onboardingEl) return;
     onboardingEl.hidden = !show;
 
+}
+
+/* ---------- 隐藏 / 显示界面 ---------- */
+
+function setUiHidden(hidden) {
+    document.body.classList.toggle('ui-hidden-all', hidden);
+    if (showUiBtn) showUiBtn.hidden = !hidden;
+}
+
+function toggleUiHidden() {
+    setUiHidden(!document.body.classList.contains('ui-hidden-all'));
 }
 
 /* ---------- 保存图片 ---------- */
@@ -76,8 +95,8 @@ function onKeyDown(e) {
 
     switch (e.key.toLowerCase()) {
         case 'h':
-            // 隐藏全部 UI，方便截图 / 录屏当壁纸
-            document.body.classList.toggle('ui-hidden-all');
+            // 隐藏全部 UI，方便截图 / 录屏当壁纸。和「隐藏界面 / 显示界面」共用一次切换。
+            toggleUiHidden();
             break;
         case 'd':
             // 手势调试数值默认藏起来，需要调阈值时按 D 打开

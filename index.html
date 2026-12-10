@@ -59,14 +59,18 @@
             </div>
             <div class="btn-group">
                 <button class="upload-btn" id="save-btn" type="button">保存图片</button>
+                <button class="upload-btn" id="share-btn" type="button">分享</button>
+                <button class="upload-btn" id="hide-ui-btn" type="button">隐藏界面</button>
                 <button class="upload-btn" id="help-btn" type="button">操作说明</button>
             </div>
-            <p class="hint-text">
+            <p class="hint-text desktop-only-hint">
                 拖拽旋转 · 滚轮缩放<br>
                 H 隐藏界面 · T 聚成树 · S 散开 · D 调试
             </p>
         </div>
     </div>
+
+    <button class="upload-btn" id="show-ui-btn" type="button" hidden>显示界面</button>
 
     <!-- 定制版：每次打开都先出现这份中文说明，点「开始玩」关闭 -->
     <div id="onboarding">
@@ -93,7 +97,7 @@
                 </li>
             </ul>
             <p class="onboarding-note">
-                没有摄像头也能玩：鼠标拖拽旋转，滚轮缩放，按 <kbd>T</kbd> 聚成树，按 <kbd>S</kbd> 散开。
+                没有摄像头也能玩：单指拖动旋转，双指缩放。
             </p>
 
             <h3>怎么换成自己的照片和祝福</h3>
@@ -102,8 +106,23 @@
                 <li>定制一份要准备三样：<strong>名字、合照和祝福语</strong>。</li>
                 <li>上传的请用<strong>合照</strong>：两个人或一家人在一起、脸清楚的照片。不要风景照，不要截图，不要只有文字的图。</li>
                 <li>名字和祝福语不用上传照片，写在页面标题下面的那行字里，比如「圣诞快乐，小王和小李」。</li>
+                <li>照片挂好后，点「分享」，把当前画面发给微信好友。发出去的是一张成品图，图里有你挂上的照片。</li>
             </ul>
             <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始玩</button>
+        </div>
+    </div>
+
+    <div id="share-sheet" hidden>
+        <div class="share-card">
+            <h2>分享这棵圣诞树</h2>
+            <p class="share-lead">这是当前画面，你挂上的照片已经在图里。长按图片，保存或发给微信好友。</p>
+            <img id="share-preview" alt="圣诞树成品图">
+            <div class="btn-group share-actions">
+                <button class="upload-btn" id="share-send" type="button">发给好友</button>
+                <button class="upload-btn" id="share-copy" type="button">复制链接</button>
+            </div>
+            <p class="share-note" id="share-note">链接打开的是这棵树。你在这台手机上刚选的照片，不会跟着链接走。</p>
+            <button class="upload-btn" id="share-close" type="button">关闭</button>
         </div>
     </div>
 
