@@ -3,6 +3,7 @@
 # 启用方法：仓库 Settings → Pages → Build and deployment → Source 选 "GitHub Actions"。
 # 之后每次推到 main 都会自动部署到
 # https://drtansyouxiang-blip.github.io/christmas-tree/
+
 name: Deploy to GitHub Pages
 
 on:
