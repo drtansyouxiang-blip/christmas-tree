@@ -2,7 +2,7 @@
  * 入口：按顺序搭好场景，先跑起渲染循环，再去后台加载手势模型。
  */
 import { CONFIG, STATE, applyQuality } from './config.js';
-import { initScene, composer, controls, mainGroup, clock } from './scene.js';
+import { initScene, composer, controls, camera, mainGroup, clock } from './scene.js';
 import { createTree, createDust, updateStar } from './tree.js';
 import { createSnow, updateSnow } from './snow.js';
 import { initPhotos, loadInitialPhotos, keepPhotosInFront } from './photos.js';
@@ -73,23 +73,57 @@ function animate() {
     composer.render();
 }
 
-/** 手势散开时由手的位置驱动旋转，否则缓慢自转。 */
+/** 把角度收到离 0 最近的那一圈，避免转了很多圈之后要倒转回去。 */
+function nearestTurn(angle) {
+    const turn = Math.PI * 2;
+    return angle - Math.round(angle / turn) * turn;
+}
+
+/**
+ * 聚成树时不再持续自转。
+ * 自转会把镜头带到相框背面，再聚合时就只剩背面。
+ * 树形且用户没有在拖的时候，把树和镜头都收回正面。
+ */
 function updateRotation(dt) {
     if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
         const targetY = STATE.hand.x * Math.PI * 0.9;
         const targetX = STATE.hand.y * Math.PI * 0.25;
         STATE.rotation.y += (targetY - STATE.rotation.y) * 3.0 * dt;
         STATE.rotation.x += (targetX - STATE.rotation.x) * 3.0 * dt;
-    } else if (!STATE.userControllingCamera) {
-        const spin = STATE.mode === 'TREE' ? 0.3 : 0.1;
-        STATE.rotation.y += spin * dt;
-        if (STATE.mode === 'TREE') {
-            STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
-        }
+    } else if (STATE.mode === 'TREE' && !STATE.userControllingCamera) {
+        const k = 1 - Math.exp(-5.5 * dt);
+        STATE.rotation.y = nearestTurn(STATE.rotation.y);
+        STATE.rotation.y += (0 - STATE.rotation.y) * k;
+        STATE.rotation.x += (0 - STATE.rotation.x) * k;
+        easeCameraToFront(k);
+    } else if (STATE.mode !== 'TREE' && !STATE.userControllingCamera) {
+        STATE.rotation.y += 0.08 * dt;
     }
 
     mainGroup.rotation.y = STATE.rotation.y;
     mainGroup.rotation.x = STATE.rotation.x;
+}
+
+function easeCameraToFront(k) {
+    if (!camera || !controls) return;
+    const target = controls.target;
+    const dx = camera.position.x - target.x;
+    const dy = camera.position.y - target.y;
+    const dz = camera.position.z - target.z;
+    const radius = Math.hypot(dx, dy, dz) || CONFIG.camera.z;
+    // 绕着树转回正面，不要从背面直线穿过树心
+    let theta = nearestTurn(Math.atan2(dx, dz));
+    theta += (0 - theta) * k;
+    const horiz = Math.hypot(dx, dz);
+    const phi = Math.atan2(horiz, dy);
+    const defaultPhi = Math.PI / 2;
+    const nextPhi = phi + (defaultPhi - phi) * k;
+    camera.position.set(
+        target.x + radius * Math.sin(nextPhi) * Math.sin(theta),
+        target.y + radius * Math.cos(nextPhi),
+        target.z + radius * Math.sin(nextPhi) * Math.cos(theta)
+    );
+    controls.update();
 }
 
 boot();

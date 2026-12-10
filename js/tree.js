@@ -31,7 +31,7 @@ export function createTree() {
         gold: new THREE.MeshStandardMaterial({
             color: CONFIG.colors.champagneGold,
             metalness: 1.0, roughness: 0.1,
-            envMapIntensity: 2.0,
+            envMapIntensity: 0.8,
             emissive: 0x443300, emissiveIntensity: 0.3,
         }),
         green: new THREE.MeshStandardMaterial({
@@ -113,7 +113,7 @@ export function updateStar() {
     star.lookAt(camera.position);
 
     // 轻微的明暗呼吸，让树顶不至于死板
-    star.material.emissiveIntensity = 1.0 + 0.35 * Math.sin(clock.elapsedTime * 1.6);
+    star.material.emissiveIntensity = 0.55 + 0.15 * Math.sin(clock.elapsedTime * 1.6);
 }
 
 function createStar() {
@@ -143,7 +143,7 @@ function createStar() {
 
     const material = new THREE.MeshStandardMaterial({
         color: 0xffdd88,
-        emissive: 0xffaa00, emissiveIntensity: 1.0,
+        emissive: 0xffaa00, emissiveIntensity: 0.55,
         metalness: 1.0, roughness: 0,
     });
 

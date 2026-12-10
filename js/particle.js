@@ -30,6 +30,17 @@ export function registerInstancedMesh(mesh) {
     return mesh;
 }
 
+
+/** 照片一多，竖屏正面会叠在一起。张数多时把树上的照片缩小，少的时候保持原来的放大。 */
+function photoCrowdScale() {
+    let n = 0;
+    for (const p of particleSystem) if (p.type === 'PHOTO') n++;
+    if (n <= 5) return 1;
+    if (n <= 9) return 0.78;
+    if (n <= 16) return 0.62;
+    return 0.5;
+}
+
 export class Particle {
     /**
      * @param {THREE.Object3D} mesh
@@ -113,11 +124,9 @@ export class Particle {
             this.mesh.rotation.z += this.spinSpeed.z * dt;
         } else if (mode === 'TREE') {
             if (this.type === 'PHOTO') {
-                // 定制版：照片面始终正对镜头（原来是朝树轴外侧，转到侧面就只剩一条边）
-                this.mesh.getWorldPosition(_tmpPhotoPos);
-                _tmpPhotoPos.z = camera.position.z + 100;
-                _tmpPhotoPos.x = camera.position.x;
-                this.mesh.lookAt(_tmpPhotoPos);
+                // 照片面正对镜头。原先把目标设在 camera.z+100，镜头绕到树后面时
+                // 这个点会落到镜头另一侧，相框就翻成背面。
+                this.mesh.lookAt(camera.position);
             } else {
                 const k = damp(1.0, dt);
                 this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, k);
@@ -144,6 +153,7 @@ export class Particle {
         }
         if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 2.5;
         if (mode === 'FOCUS') return isFocused ? 4.5 : this.baseScale * 0.8;
+        if (this.type === 'PHOTO') return this.baseScale * photoCrowdScale();
         return this.baseScale;
     }
 }

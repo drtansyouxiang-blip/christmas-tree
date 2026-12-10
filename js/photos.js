@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { mainGroup } from './scene.js';
+import { mainGroup, camera, controls } from './scene.js';
 import { Particle, particleSystem } from './particle.js';
 import { createPlaceholderTexture } from './utils.js';
 
@@ -21,8 +21,8 @@ const textureLoader = new THREE.TextureLoader();
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
 const FRAME_MAT = new THREE.MeshStandardMaterial({
     color: CONFIG.colors.champagneGold,
-    metalness: 1.0,
-    roughness: 0.1,
+    metalness: 0.65,
+    roughness: 0.42,
 });
 
 let layoutQueued = false;
@@ -166,24 +166,49 @@ export function updatePhotoLayout() {
     const h = fullH * 0.9;
     const stepY = h / photos.length;
 
+    const n = photos.length;
+    // 正面扇区里按行列排开。若仍按序号同时往上、往一侧排，多张照片会叠成一条斜线，
+    // 金框叠在一起时反光会糊成一团。
+    const cols = n <= 2 ? n : (n <= 6 ? 2 : (n <= 12 ? 3 : 4));
+    const rows = Math.ceil(n / cols);
+
     photos.forEach((p, i) => {
-        const y = -h / 2 + stepY * i + stepY / 2;
+        const row = Math.floor(i / cols);
+        const col = i % cols;
+        const itemsInRow = Math.min(cols, n - row * cols);
+
+        const yBottom = -h / 2 + 8.2;
+        const yTop = h / 2 - 1.2;
+        const y = yBottom + (row + 0.5) * ((yTop - yBottom) / rows);
         const normalizedH = (y + fullH / 2) / fullH;
 
         // 比树身半径再外扩 3，让照片浮在装饰物外面
         const r = Math.max(CONFIG.particles.treeRadius * (1.0 - normalizedH), 1.0) + 3.0;
         let angle = normalizedH * Math.PI * 2 * CONFIG.photos.loops + i * GOLDEN_ANGLE;
 
-        // 定制版：示例图只有 3 张，原螺旋常把它们排到树的背面或侧面（侧面看是一条边）。
-        // 改成在正面（+z，朝向镜头）120° 扇区内按序号横向错开，让每张都正面朝镜头。
-        if (FRONT_ONLY && photos.length <= FRONT_ONLY_MAX) {
-            // 树会缓慢自转，照片挂点要抵消这个转角，才能一直停在镜头这一面
-            const spread = THREE.MathUtils.degToRad(110);
-            const t = photos.length === 1 ? 0.5 : i / (photos.length - 1);
-            angle = Math.PI / 2 + (t - 0.5) * spread + mainGroup.rotation.y;
+        if (FRONT_ONLY) {
+            // 挂在树前方的一块平面上，而不是绕着锥面。
+            // 绕锥面时中间的照片更靠近镜头，手机竖屏里会压住两边的照片。
+            const spread = THREE.MathUtils.degToRad(n <= FRONT_ONLY_MAX ? 110 : 130);
+            const t = itemsInRow === 1 ? 0.5 : col / (itemsInRow - 1);
+            const frontZ = CONFIG.particles.treeRadius + 5.0;
+            // 竖屏横向视野窄，固定宽度会把两边的照片甩出屏幕
+            const aspect = camera.aspect || 1;
+            const camDist = controls ? camera.position.distanceTo(controls.target) : CONFIG.camera.z;
+            const dist = Math.max(12, camDist - frontZ);
+            const vHalf = Math.tan(THREE.MathUtils.degToRad(21)) * dist;
+            const hHalf = vHalf * aspect;
+            const halfWidth = Math.min(n <= FRONT_ONLY_MAX ? 7.0 : 8.5, Math.max(3.2, hHalf * 0.62));
+            const x = (t - 0.5) * 2 * halfWidth;
+            const z = frontZ;
+            // 抵消树自身的转角，挂点留在镜头这一面
+            const yaw = mainGroup.rotation.y;
+            const cos = Math.cos(yaw);
+            const sin = Math.sin(yaw);
+            p.posTree.set(x * cos - z * sin, y, x * sin + z * cos);
+        } else {
+            p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
         }
-
-        p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
     });
 }
 
