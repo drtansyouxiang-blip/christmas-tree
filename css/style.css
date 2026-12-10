@@ -292,14 +292,19 @@ input[type='file'] {
 
 /* ============ 首次引导 ============ */
 #onboarding {
-    position: absolute;
+    position: fixed;
     inset: 0;
     z-index: 80;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    padding:
+        max(10px, env(safe-area-inset-top, 0px))
+        max(10px, env(safe-area-inset-right, 0px))
+        max(10px, env(safe-area-inset-bottom, 0px))
+        max(10px, env(safe-area-inset-left, 0px));
     box-sizing: border-box;
+    overflow: hidden;
     background: rgba(5, 13, 26, 0.72);
     backdrop-filter: blur(6px);
     animation: fade-in 0.5s ease both;
@@ -312,13 +317,36 @@ input[type='file'] {
 .onboarding-card {
     max-width: 560px;
     width: 100%;
-    padding: 32px;
+    max-height: 100%;
+    min-height: 0;
+    padding: 0;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     border: 1px solid rgba(212, 175, 55, 0.35);
     border-radius: 6px;
     background: rgba(10, 16, 28, 0.9);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
     text-align: center;
+}
+
+.onboarding-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 24px 20px 16px;
+}
+
+.onboarding-actions {
+    flex: 0 0 auto;
+    padding: 12px 20px 16px;
+    border-top: 1px solid rgba(212, 175, 55, 0.28);
+    background: rgba(10, 16, 28, 0.98);
 }
 
 .onboarding-card h2 {
@@ -424,6 +452,48 @@ input[type='file'] {
 .onboarding-start {
     margin: 0 auto;
     min-width: 160px;
+    width: min(280px, 100%);
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+    .onboarding-scroll {
+        padding: 16px 16px 10px;
+    }
+
+    .onboarding-actions {
+        padding: 10px 16px 12px;
+    }
+
+    .onboarding-card h2 {
+        margin-bottom: 12px;
+        font-size: 20px;
+        letter-spacing: 2px;
+    }
+
+    .onboarding-intro {
+        margin: 0 0 14px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .gesture-list {
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .gesture-emoji {
+        font-size: 24px;
+    }
+
+    .onboarding-note {
+        margin-bottom: 14px;
+    }
+
+    .custom-list {
+        margin-bottom: 8px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
 }
 
 @keyframes fade-in {
